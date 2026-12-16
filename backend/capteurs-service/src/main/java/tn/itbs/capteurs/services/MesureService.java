@@ -3,12 +3,15 @@ package tn.itbs.capteurs.services;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
+import java.util.UUID;
+
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 
 import tn.itbs.capteurs.Capteur;
 import tn.itbs.capteurs.EtatCapteur;
@@ -16,6 +19,9 @@ import tn.itbs.capteurs.Mesure;
 import tn.itbs.capteurs.dtos.MesureDto;
 import tn.itbs.capteurs.repositories.CapteurRepository;
 import tn.itbs.capteurs.repositories.MesureRepository;
+import tn.itbs.capteurs.config.RabbitConfig;
+import tn.itbs.capteurs.dtos.MesureEvt;
+
 
 @Service
 public class MesureService {
@@ -25,6 +31,9 @@ public class MesureService {
 
 	@Autowired
 	private CapteurRepository capteurRepository;
+
+	@Autowired
+	private RabbitTemplate rabbitTemplate;
 
 	public ResponseEntity<String> ajouter(MesureDto mesureDto) {
 		if (mesureDto.capteurId() == null) {
@@ -40,7 +49,18 @@ public class MesureService {
 		if (mesure.getDateMesure() == null) {
 			mesure.setDateMesure(LocalDateTime.now());
 		}
-		mesureRepository.save(mesure);
+		Mesure enregistree = mesureRepository.save(mesure);
+
+		MesureEvt evt = new MesureEvt(
+			UUID.randomUUID().toString(),
+			1,
+			enregistree.getId(),
+			capteur.getId(),
+			enregistree.getValeur(),
+			enregistree.getUnite(),
+			enregistree.getDateMesure()
+		);
+		rabbitTemplate.convertAndSend(RabbitConfig.EXCHANGE, RabbitConfig.ROUTING_KEY, evt);
 		return ResponseEntity.ok("Mesure ajoutée avec succès");
 	}
 

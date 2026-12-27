@@ -2,7 +2,9 @@ package tn.itbs.irrigation.services;
 
 import java.util.List;
 import java.util.stream.Collectors;
-
+import feign.FeignException;
+import tn.itbs.irrigation.dtos.MesureDto;
+import tn.itbs.irrigation.feign.CapteurFeign;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -18,6 +20,9 @@ public class ParcelleService {
 
 	@Autowired
 	private ParcelleRepository parcelleRepository;
+
+	@Autowired
+	private CapteurFeign capteurFeign;
 
 	private void verifierSeuils(Parcelle parcelle) {
 		if (parcelle.getSeuilHumiditeMin() == null || parcelle.getSeuilHumiditeMax() == null
@@ -75,5 +80,18 @@ public class ParcelleService {
 			}
 		);
 		return ResponseEntity.ok("Parcelle supprimée avec succès");
+	}
+		public MesureDto derniereMesure(Long id) {
+		Parcelle parcelle = parcelleRepository.findById(id)
+			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Parcelle non trouvée"));
+		if (parcelle.getCapteurId() == null) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Aucun capteur associé à cette parcelle");
+		}
+		try {
+			return capteurFeign.derniereMesure(parcelle.getCapteurId());
+		} catch (FeignException.NotFound e) {
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND,
+				"Aucune mesure disponible (capteur introuvable ou sans mesure)");
+		}
 	}
 }

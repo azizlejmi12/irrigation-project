@@ -8,6 +8,8 @@ import jakarta.persistence.*;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.ToString;
+import java.time.LocalDateTime;
+
 
 @Data
 @Entity
@@ -28,6 +30,10 @@ public class Parcelle {
 
 	// Reference logique vers le capteur (autre base de donnees, pas de cle etrangere)
 	private Long capteurId;
+		// Derniere humidite recue par RabbitMQ (utile pour la resilience)
+	private Double derniereHumidite;
+
+	private LocalDateTime dateDerniereMesure;
 
 	@JsonIgnore
 	@ToString.Exclude

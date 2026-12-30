@@ -5,6 +5,8 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import tn.itbs.irrigation.dtos.DerniereMesureDto;
 import tn.itbs.irrigation.dtos.MesureDto;
 
 import tn.itbs.irrigation.Parcelle;
@@ -43,7 +45,7 @@ public class ParcelleController {
 		return parcelleService.supprimer(id);
 	}
 	@GetMapping("/{id}/derniere-mesure")
-	public MesureDto derniereMesure(@PathVariable Long id) {
+	public DerniereMesureDto derniereMesure(@PathVariable Long id) {
 		return parcelleService.derniereMesure(id);
 	}
 }

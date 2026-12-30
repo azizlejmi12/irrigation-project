@@ -1,5 +1,6 @@
 package tn.itbs.irrigation.services;
-
+import tn.itbs.irrigation.EvenementTraite;
+import tn.itbs.irrigation.repositories.EvenementTraiteRepository;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -32,16 +33,26 @@ public class DecisionService {
 	@Autowired
 	private ActionIrrigationRepository actionRepository;
 
+	@Autowired
+	private EvenementTraiteRepository evenementRepository;
+
 	@Transactional
 	public void traiterMesure(MesureEvt evt) {
 		if (evt.getValeur() == null) {
 			log.warn("Mesure sans valeur ignoree (evenement {})", evt.getEventId());
 			return;
 		}
+		// Idempotence : un evenement deja traite est ignore
+		if (evenementRepository.existsById(evt.getEventId())) {
+			log.info("Evenement {} deja traite : doublon ignore", evt.getEventId());
+			return;
+		}
 		List<Parcelle> parcelles = parcelleRepository.findByCapteurId(evt.getCapteurId());
 		for (Parcelle parcelle : parcelles) {
 			decider(parcelle, evt);
 		}
+		// On note l'evenement comme traite, dans la meme transaction que les decisions
+		evenementRepository.save(new EvenementTraite(evt.getEventId(), LocalDateTime.now()));
 	}
 
 	private void decider(Parcelle parcelle, MesureEvt evt) {

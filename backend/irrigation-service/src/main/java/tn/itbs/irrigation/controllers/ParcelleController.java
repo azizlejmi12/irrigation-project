@@ -6,6 +6,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import tn.itbs.irrigation.dtos.DerniereMesureDto;
+import tn.itbs.irrigation.dtos.MesureDto;
+
 import tn.itbs.irrigation.Parcelle;
 import tn.itbs.irrigation.dtos.ParcelleDto;
 import tn.itbs.irrigation.services.ParcelleService;
@@ -40,5 +43,9 @@ public class ParcelleController {
 	@DeleteMapping("/{id}")
 	public ResponseEntity<String> supprimer(@PathVariable Long id) {
 		return parcelleService.supprimer(id);
+	}
+	@GetMapping("/{id}/derniere-mesure")
+	public DerniereMesureDto derniereMesure(@PathVariable Long id) {
+		return parcelleService.derniereMesure(id);
 	}
 }
